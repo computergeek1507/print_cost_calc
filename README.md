@@ -14,6 +14,10 @@ margin**. Runs on Windows, Android, and the web from a single codebase.
 |---|---|
 | ![App with an STL loaded](docs/screenshot-app.png) | ![Itemized cost breakdown](docs/screenshot-breakdown.png) |
 
+Built-in printer presets (editable):
+
+![Printer presets in Settings](docs/screenshot-settings.png)
+
 ---
 
 ## Features
