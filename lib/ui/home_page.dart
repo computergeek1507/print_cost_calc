@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../models/cost_breakdown.dart';
 import '../models/print_estimate.dart';
 import '../services/cost_calculator.dart';
+import '../services/file_loader.dart';
 import '../services/gcode_parser.dart';
 import '../services/settings_store.dart';
 import '../services/stl_parser.dart';
@@ -16,7 +17,9 @@ import 'widgets/estimate_summary_view.dart';
 import 'widgets/mesh_viewer.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  /// Optional model file to open on startup (from the command line).
+  final String? initialFilePath;
+  const HomePage({super.key, this.initialFilePath});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -31,13 +34,21 @@ class _HomePageState extends State<HomePage> {
   final _laborController = TextEditingController(text: '0.25');
 
   @override
+  void initState() {
+    super.initState();
+    final path = widget.initialFilePath;
+    if (path != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openPath(path));
+    }
+  }
+
+  @override
   void dispose() {
     _laborController.dispose();
     super.dispose();
   }
 
   Future<void> _pickFile() async {
-    final store = context.read<SettingsStore>();
     setState(() {
       _loading = true;
       _error = null;
@@ -57,20 +68,44 @@ class _HomePageState extends State<HomePage> {
       if (bytes == null) {
         throw 'Could not read file data.';
       }
-      final ext = (file.extension ?? '').toLowerCase();
-
-      final estimate = _parse(bytes, ext, store);
-      setState(() {
-        _estimate = estimate;
-        _fileName = file.name;
-        _loading = false;
-      });
+      _applyBytes(bytes, file.name);
     } catch (e) {
       setState(() {
         _error = e.toString();
         _loading = false;
       });
     }
+  }
+
+  /// Load a model from a filesystem path (command-line / file association).
+  Future<void> _openPath(String path) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final bytes = await readFileBytes(path);
+      if (bytes == null) throw 'File not found: $path';
+      final name = path.split(RegExp(r'[\\/]')).last;
+      _applyBytes(bytes, name);
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  /// Parse [bytes] (extension inferred from [name]) and show the result.
+  void _applyBytes(Uint8List bytes, String name) {
+    final store = context.read<SettingsStore>();
+    final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
+    final estimate = _parse(bytes, ext, store);
+    setState(() {
+      _estimate = estimate;
+      _fileName = name;
+      _loading = false;
+    });
   }
 
   PrintEstimate _parse(Uint8List bytes, String ext, SettingsStore store) {

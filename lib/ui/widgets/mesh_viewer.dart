@@ -114,9 +114,10 @@ class _MeshPainter extends CustomPainter {
       final b = rotate(t.b);
       final c = rotate(t.c);
       final depth = (a.z + b.z + c.z) / 3.0;
-      // Flat shading from the rotated normal vs the light.
+      // Flat shading from the rotated normal vs the light, with an ambient
+      // floor so faces angled away stay readable rather than going black.
       final normal = (b - a).cross(c - a).normalized();
-      final shade = (normal.dot(light).abs()).clamp(0.15, 1.0);
+      final shade = (0.45 + 0.55 * normal.dot(light).abs()).clamp(0.0, 1.0);
       faces.add(_Face(
         Offset(offset.dx + a.x * scale, offset.dy - a.y * scale),
         Offset(offset.dx + b.x * scale, offset.dy - b.y * scale),

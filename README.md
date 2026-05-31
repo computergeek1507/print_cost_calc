@@ -8,6 +8,14 @@ margin**. Runs on Windows, Android, and the web from a single codebase.
 
 ---
 
+## Screenshots
+
+| Model + estimate | Cost breakdown |
+|---|---|
+| ![App with an STL loaded](docs/screenshot-app.png) | ![Itemized cost breakdown](docs/screenshot-breakdown.png) |
+
+---
+
 ## Features
 
 - **Reads STL and gcode**
@@ -63,6 +71,12 @@ flutter run -d chrome
 
 # Android
 flutter run -d <device>
+```
+
+Open a model directly from the command line (also works as a file association / "open with"):
+
+```bash
+print_cost_calc.exe path\to\model.stl
 ```
 
 ### Build
