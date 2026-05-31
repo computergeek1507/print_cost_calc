@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:print_cost_calc/models/material_profile.dart';
 import 'package:print_cost_calc/models/printer_profile.dart';
 import 'package:print_cost_calc/models/rate_settings.dart';
+import 'package:print_cost_calc/models/print_estimate.dart';
+import 'package:print_cost_calc/services/gcode_parser.dart';
 import 'package:print_cost_calc/services/stl_parser.dart';
 
 /// Unit cube triangles (consistent outward winding), scaled to build a box.
@@ -79,5 +81,35 @@ void main() {
 
     expect(est.massG, closeTo(6750 / 1000 * 1.24, 0.01)); // ≈8.37 g
     expect(minutes, closeTo(56.25, 0.5)); // realistic for ~8g
+  });
+
+  test('bundled sample gcode parses to measured slicer values', () {
+    final gcode = File('examples/sample_benchy.gcode').readAsStringSync();
+    final est = GcodeParser.estimate(
+      gcode,
+      material: const MaterialProfile(
+        name: 'PLA',
+        densityGramsPerCm3: 1.24,
+        spoolPrice: 20,
+        spoolWeightG: 1000,
+      ),
+      printer: const PrinterProfile(
+        name: 'Generic FDM',
+        powerWatts: 200,
+        purchasePrice: 300,
+        lifetimeHours: 2000,
+        maintenancePerHour: 0.05,
+        flowRateMm3s: 5,
+      ),
+      rates: const RateSettings(),
+    );
+
+    // Values come straight from the slicer comments in the sample file.
+    expect(est.source, EstimateSource.gcodeMeasured);
+    expect(est.isTimeEstimated, false);
+    expect(est.massG, closeTo(15.2, 0.001));
+    expect(est.volumeCm3, closeTo(12.26, 0.001));
+    expect(est.filamentLengthMm, closeTo(5097.0, 0.001));
+    expect(est.printTimeHours, closeTo((3600 + 23 * 60 + 45) / 3600, 1e-6));
   });
 }

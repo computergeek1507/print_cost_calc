@@ -10,13 +10,15 @@ margin**. Runs on Windows, Android, and the web from a single codebase.
 
 ## Screenshots
 
-| Model + estimate | Cost breakdown |
+STL is **estimated** from geometry; gcode is **measured** from the slicer's own figures:
+
+| STL loaded — estimated | gcode loaded — measured |
 |---|---|
-| ![App with an STL loaded](docs/screenshot-app.png) | ![Itemized cost breakdown](docs/screenshot-breakdown.png) |
+| ![App with an STL loaded](docs/screenshot-app.png) | ![App with a gcode loaded](docs/screenshot-gcode.png) |
 
-Built-in printer presets (editable):
-
-![Printer presets in Settings](docs/screenshot-settings.png)
+| Cost breakdown | Printer presets | Rate settings |
+|---|---|---|
+| ![Itemized cost breakdown](docs/screenshot-breakdown.png) | ![Printer presets in Settings](docs/screenshot-settings.png) | ![Rate & markup settings](docs/screenshot-rates.png) |
 
 ---
 
@@ -83,6 +85,13 @@ Open a model directly from the command line (also works as a file association / 
 print_cost_calc.exe path\to\model.stl
 ```
 
+Try it with the bundled samples:
+
+```bash
+print_cost_calc.exe examples\cube_30mm.stl       # STL — estimated
+print_cost_calc.exe examples\sample_benchy.gcode  # gcode — measured
+```
+
 ### Build
 
 ```bash
@@ -106,7 +115,7 @@ lib/
   services/      gcode_parser, stl_parser, cost_calculator, settings_store, flow_util
   ui/            home_page, settings_page, widgets/ (mesh_viewer, breakdown, summary)
 test/            parser + calculator unit tests
-examples/        sample STL for trying the app
+examples/        sample STL and gcode for trying the app
 ```
 
 ## Deployment
