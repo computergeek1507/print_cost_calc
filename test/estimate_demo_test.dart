@@ -83,8 +83,8 @@ void main() {
     expect(minutes, closeTo(56.25, 0.5)); // realistic for ~8g
   });
 
-  test('bundled sample gcode parses to measured slicer values', () {
-    final gcode = File('examples/sample_benchy.gcode').readAsStringSync();
+  test('bundled sample gcode parses to measured values and a toolpath', () {
+    final gcode = File('examples/sample_vase.gcode').readAsStringSync();
     final est = GcodeParser.estimate(
       gcode,
       material: const MaterialProfile(
@@ -104,12 +104,15 @@ void main() {
       rates: const RateSettings(),
     );
 
-    // Values come straight from the slicer comments in the sample file.
+    // Values come straight from the slicer comments in the generated sample.
     expect(est.source, EstimateSource.gcodeMeasured);
     expect(est.isTimeEstimated, false);
-    expect(est.massG, closeTo(15.2, 0.001));
-    expect(est.volumeCm3, closeTo(12.26, 0.001));
-    expect(est.filamentLengthMm, closeTo(5097.0, 0.001));
-    expect(est.printTimeHours, closeTo((3600 + 23 * 60 + 45) / 3600, 1e-6));
+    expect(est.massG, closeTo(2.69, 0.001));
+    expect(est.volumeCm3, closeTo(2.17, 0.001));
+    expect(est.filamentLengthMm, closeTo(901.3, 0.001));
+    expect(est.printTimeHours, closeTo((8 * 60 + 2) / 3600, 1e-6));
+    // ~150 layers of extruding moves (the opening zero-length move is skipped).
+    expect(est.toolpath, isNotNull);
+    expect(est.toolpath!.segments.length, 749);
   });
 }

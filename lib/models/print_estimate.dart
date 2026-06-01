@@ -1,4 +1,5 @@
 import 'mesh.dart';
+import 'toolpath.dart';
 
 /// Where a [PrintEstimate]'s figures came from.
 enum EstimateSource {
@@ -31,6 +32,9 @@ class PrintEstimate {
   /// Mesh for the 3D preview (STL only; null for gcode).
   final Mesh? mesh;
 
+  /// Extruded toolpath for the 3D preview (gcode only; null for STL).
+  final Toolpath? toolpath;
+
   const PrintEstimate({
     required this.filamentLengthMm,
     required this.volumeCm3,
@@ -39,5 +43,6 @@ class PrintEstimate {
     required this.source,
     required this.isTimeEstimated,
     this.mesh,
+    this.toolpath,
   });
 }

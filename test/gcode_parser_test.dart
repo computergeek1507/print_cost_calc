@@ -86,6 +86,29 @@ G1 X20 Y0 E250
     expect(est.printTimeHours, closeTo(expectedTime, 0.0001));
   });
 
+  test('builds a toolpath from extruding moves, skipping travels', () {
+    const gcode = '''
+G90
+M83
+G1 Z0.2 F1200
+G1 X10 Y0 F3000
+G1 X20 Y0 E1.0
+G1 X20 Y10 E1.0
+G1 X0 Y10 F3000
+G1 X0 Y0 E1.0
+''';
+    final est = GcodeParser.estimate(gcode,
+        material: _material, printer: _printer, rates: _rates);
+
+    expect(est.toolpath, isNotNull);
+    // 3 extruding moves -> 3 segments; the two travels are skipped.
+    expect(est.toolpath!.segments.length, 3);
+    final first = est.toolpath!.segments.first;
+    expect(first.a.x, 10);
+    expect(first.b.x, 20);
+    expect(first.a.z, 0.2);
+  });
+
   test('relative extrusion (M83) sums positive deltas only', () {
     const gcode = '''
 M83

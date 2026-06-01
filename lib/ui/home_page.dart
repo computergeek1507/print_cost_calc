@@ -15,6 +15,7 @@ import 'settings_page.dart';
 import 'widgets/cost_breakdown_view.dart';
 import 'widgets/estimate_summary_view.dart';
 import 'widgets/mesh_viewer.dart';
+import 'widgets/toolpath_viewer.dart';
 
 class HomePage extends StatefulWidget {
   /// Optional model file to open on startup (from the command line).
@@ -238,6 +239,10 @@ class _HomePageState extends State<HomePage> {
     if (estimate.mesh != null && estimate.mesh!.triangles.isNotEmpty) {
       return MeshViewer(mesh: estimate.mesh!);
     }
+    if (estimate.toolpath != null &&
+        estimate.toolpath!.segments.isNotEmpty) {
+      return ToolpathViewer(toolpath: estimate.toolpath!);
+    }
     return Container(
       height: 120,
       decoration: BoxDecoration(
@@ -246,7 +251,7 @@ class _HomePageState extends State<HomePage> {
       ),
       child: Center(
         child: Text(
-          '3D preview available for STL files',
+          'No preview available for this file',
           style: TextStyle(color: Theme.of(context).colorScheme.outline),
         ),
       ),

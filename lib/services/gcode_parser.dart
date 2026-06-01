@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
 import '../models/material_profile.dart';
+import '../models/mesh.dart' show Vector3;
 import '../models/print_estimate.dart';
 import '../models/printer_profile.dart';
 import '../models/rate_settings.dart';
+import '../models/toolpath.dart';
 import 'flow_util.dart';
 
 /// Parses gcode into a [PrintEstimate]. Prefers slicer comment metadata
@@ -39,9 +41,13 @@ class GcodeParser {
     final r = material.filamentDiameterMm / 2.0;
     final crossSection = math.pi * r * r; // mm²
 
+    // Single pass over the moves: builds the toolpath (for the preview) and the
+    // summed extrusion length (used as a filament fallback when no comments).
+    final moves = _parseMoves(gcode);
+
     // If we have no comment-based filament value at all, sum the extrusion.
     if (massG == null && volumeCm3 == null && lengthMm == null) {
-      lengthMm = _sumExtrusion(gcode);
+      lengthMm = moves.extrusionMm;
     }
 
     // Reconcile length / volume / mass, deriving whatever is missing.
@@ -83,6 +89,7 @@ class GcodeParser {
       source: EstimateSource.gcodeMeasured,
       isTimeEstimated: timeEstimated,
       mesh: null,
+      toolpath: moves.toolpath,
     );
   }
 
@@ -141,12 +148,17 @@ class GcodeParser {
     return found ? total : null;
   }
 
-  /// Sum positive E-axis deltas across all moves to get filament length (mm),
-  /// honoring absolute (M82) vs relative (M83) extrusion and G92 resets.
-  static double _sumExtrusion(String gcode) {
-    var relative = false;
+  /// Parse every move once: track the X/Y/Z position and extrusion to build the
+  /// extruding [Toolpath] (for the preview) and sum the filament length (mm).
+  /// Honors absolute/relative position (G90/G91) and extrusion (M82/M83), and
+  /// G92 axis resets.
+  static _Moves _parseMoves(String gcode) {
+    var relativeE = false;
+    var relativeXYZ = false;
     var lastE = 0.0;
+    var x = 0.0, y = 0.0, z = 0.0;
     var total = 0.0;
+    final segments = <ToolpathSegment>[];
 
     for (final rawLine in gcode.split('\n')) {
       final line = _stripComment(rawLine).trim();
@@ -155,31 +167,69 @@ class GcodeParser {
       if (cmd == null) continue;
 
       if (cmd == 'M83') {
-        relative = true;
+        relativeE = true;
         continue;
       }
       if (cmd == 'M82') {
-        relative = false;
+        relativeE = false;
+        continue;
+      }
+      if (cmd == 'G91') {
+        relativeXYZ = true;
+        continue;
+      }
+      if (cmd == 'G90') {
+        relativeXYZ = false;
         continue;
       }
       if (cmd == 'G92') {
         final e = _param(line, 'E');
         if (e != null) lastE = e;
+        final gx = _param(line, 'X');
+        if (gx != null) x = gx;
+        final gy = _param(line, 'Y');
+        if (gy != null) y = gy;
+        final gz = _param(line, 'Z');
+        if (gz != null) z = gz;
         continue;
       }
       if (cmd == 'G0' || cmd == 'G1') {
-        final e = _param(line, 'E');
-        if (e == null) continue;
-        if (relative) {
-          if (e > 0) total += e;
-        } else {
-          final delta = e - lastE;
-          if (delta > 0) total += delta;
-          lastE = e;
+        final px = _param(line, 'X');
+        final py = _param(line, 'Y');
+        final pz = _param(line, 'Z');
+        final pe = _param(line, 'E');
+
+        final nx = px == null ? x : (relativeXYZ ? x + px : px);
+        final ny = py == null ? y : (relativeXYZ ? y + py : py);
+        final nz = pz == null ? z : (relativeXYZ ? z + pz : pz);
+
+        var extruding = false;
+        if (pe != null) {
+          if (relativeE) {
+            if (pe > 0) {
+              total += pe;
+              extruding = true;
+            }
+          } else {
+            final delta = pe - lastE;
+            if (delta > 0) {
+              total += delta;
+              extruding = true;
+            }
+            lastE = pe;
+          }
         }
+
+        if (extruding && (nx != x || ny != y || nz != z)) {
+          segments
+              .add(ToolpathSegment(Vector3(x, y, z), Vector3(nx, ny, nz)));
+        }
+        x = nx;
+        y = ny;
+        z = nz;
       }
     }
-    return total;
+    return _Moves(total, Toolpath.fromSegments(segments));
   }
 
   static String _stripComment(String line) {
@@ -197,4 +247,11 @@ class GcodeParser {
         .firstMatch(line);
     return m == null ? null : double.tryParse(m.group(1)!);
   }
+}
+
+/// Result of a single pass over the gcode moves.
+class _Moves {
+  final double extrusionMm;
+  final Toolpath toolpath;
+  _Moves(this.extrusionMm, this.toolpath);
 }

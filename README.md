@@ -32,8 +32,9 @@ STL is **estimated** from geometry; gcode is **measured** from the slicer's own 
     solidity/infill factor for material, and estimates print time from volumetric flow rate.
 - **Itemized cost breakdown** — material, electricity, machine wear/depreciation, labor, and margin, with
   a running subtotal and grand total in your chosen currency symbol.
-- **Interactive 3D preview** for STL files — a dependency-free software renderer (drag to orbit,
-  scroll/pinch to zoom) that reuses the parsed mesh. No native 3D engine or WebView.
+- **Interactive 3D preview** — a dependency-free software renderer (drag to orbit, scroll/pinch to
+  zoom), no native 3D engine or WebView. STL shows the shaded mesh; gcode shows the extruded toolpath
+  coloured by layer height.
 - **Editable profiles**, persisted locally:
   - **Materials** — PLA, PETG, ABS, TPU seeded by default (density, spool price/weight, diameter).
   - **Printers** — Generic FDM plus presets for Prusa MK3S+, MK4S, MINI+, XL, CORE One, CORE One L, and
@@ -88,8 +89,8 @@ print_cost_calc.exe path\to\model.stl
 Try it with the bundled samples:
 
 ```bash
-print_cost_calc.exe examples\cube_30mm.stl       # STL — estimated
-print_cost_calc.exe examples\sample_benchy.gcode  # gcode — measured
+print_cost_calc.exe examples\cube_30mm.stl     # STL — estimated
+print_cost_calc.exe examples\sample_vase.gcode  # gcode — measured + toolpath preview
 ```
 
 ### Build
